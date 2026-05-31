@@ -190,11 +190,9 @@ export default function ModulHulu() {
                 </div>
               )}
             </div>
+          </div>
         </div>
       </main>
     </>
   );
 }
-
-// Fix missing imports since this is dynamically rendering
-import { MapPin, CheckCircle } from "lucide-react";
