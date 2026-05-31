@@ -14,6 +14,8 @@ interface MapDashboardProps {
 export default function MapDashboard({ activeFilter = "Kepadatan ATS", onRegionClick }: MapDashboardProps) {
   const [geoData, setGeoData] = useState<any>(null);
   const [provData, setProvData] = useState<ProvinceData[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     // Fix leafet icon issue in Next.js
@@ -26,14 +28,25 @@ export default function MapDashboard({ activeFilter = "Kepadatan ATS", onRegionC
 
     const loadData = async () => {
       try {
-        const [geo, data] = await Promise.all([
-          fetch("/data/provinsi.geojson").then((res) => res.json()),
-          fetchProvinceData(),
-        ]);
+        setLoading(true);
+        setError(null);
+        
+        const geoRes = await fetch("/data/provinsi.geojson");
+        if (!geoRes.ok) {
+          throw new Error(`GeoJSON fetch failed: ${geoRes.status} ${geoRes.statusText}`);
+        }
+        const geo = await geoRes.json();
+        
+        const data = await fetchProvinceData();
+        
         setGeoData(geo);
         setProvData(data);
       } catch (error) {
-        console.error("Error loading map data:", error);
+        const errorMsg = error instanceof Error ? error.message : String(error);
+        console.error("Error loading map data:", errorMsg);
+        setError(`Failed to load map data: ${errorMsg}`);
+      } finally {
+        setLoading(false);
       }
     };
     loadData();
@@ -76,7 +89,19 @@ export default function MapDashboard({ activeFilter = "Kepadatan ATS", onRegionC
     };
   };
 
-  if (!geoData) {
+  if (error) {
+    return (
+      <div className="h-full w-full flex items-center justify-center bg-red-50 p-6">
+        <div className="text-center">
+          <div className="text-red-600 font-bold mb-2">Data Loading Error</div>
+          <div className="text-red-500 text-sm mb-2">{error}</div>
+          <div className="text-gray-500 text-xs">Check browser console for details</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!geoData || loading) {
     return (
       <div className="h-full w-full flex items-center justify-center bg-gray-50">
         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>

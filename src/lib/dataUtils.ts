@@ -17,20 +17,29 @@ export interface ProvinceData {
 }
 
 export const fetchProvinceData = async (): Promise<ProvinceData[]> => {
-  const response = await fetch("/data/master_spatial_legacy.csv");
-  const csvText = await response.text();
+  try {
+    const response = await fetch("/data/master_spatial_legacy.csv");
+    if (!response.ok) {
+      throw new Error(`CSV fetch failed: ${response.status} ${response.statusText}`);
+    }
+    const csvText = await response.text();
 
-  return new Promise((resolve, reject) => {
-    Papa.parse<ProvinceData>(csvText, {
-      header: true,
-      dynamicTyping: true,
-      skipEmptyLines: true,
-      complete: (results) => {
-        resolve(results.data);
-      },
-      error: (error: any) => {
-        reject(error);
-      },
+    return new Promise((resolve, reject) => {
+      Papa.parse<ProvinceData>(csvText, {
+        header: true,
+        dynamicTyping: true,
+        skipEmptyLines: true,
+        complete: (results) => {
+          resolve(results.data);
+        },
+        error: (error: any) => {
+          reject(new Error(`CSV parse error: ${error.message}`));
+        },
+      });
     });
-  });
+  } catch (error) {
+    const errorMsg = error instanceof Error ? error.message : String(error);
+    console.error("Error fetching province data:", errorMsg);
+    throw error;
+  }
 };
